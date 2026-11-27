@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Klangschale</title>
+<meta name="description" content="Meditations- und Übungstimer mit Klangschale, Abschnitten und Monatsstatistik.">
+<meta name="theme-color" content="#2A231F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Klangschale">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&family=Jost:wght@300;400;500;600&family=IBM+Plex+Mono:wght@300;400;500;600&family=Nunito:wght@300;400;500;600&family=Quicksand:wght@300;400;500;600&family=Raleway:wght@300;400;500;600&family=Josefin+Sans:wght@300;400;500;600&family=Lora:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Bewusst immer warm-dunkel, wie ein Raum mit gedämpftem Licht */
+:root{
+  --bg:#2A231F; --surface:#362D28; --ink:#EEE4D4; --muted:#A99A88;
+  --cream:#EAD8B8; --onCream:#2A231F; --seg:#E2C79A; --segoff:#4A3F38; --line:#43382F;
+  --sans:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme:dark; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark; } }
+:root[data-theme="dark"]{ color-scheme:dark; }
+html,body{height:100%}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{font-weight:var(--bw,400);margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--cream);outline-offset:3px;border-radius:8px}
+[hidden]{display:none !important}
+
+.screen{position:relative;height:100%;max-width:28rem;margin:0 auto;padding:.75rem 1.25rem;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center}
+.gear{position:absolute;top:.4rem;right:.5rem;width:3rem;height:3rem;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--muted);z-index:2}
+.gear svg{width:1.7rem;height:1.7rem;pointer-events:none}
+
+.time{font-weight:var(--tw,300);font-size:clamp(2.6rem,8.5vh,3.6rem);line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.sub{color:var(--muted);margin-top:.35rem;min-height:1.45em;font-size:.92rem}
+
+.clock{width:min(88vw,46vh,23rem);width:min(88vw,46svh,23rem);aspect-ratio:1;flex:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.clock svg{width:100%;height:100%;display:block;overflow:visible}
+.clock:not(.locked){cursor:grab}
+
+.controls{display:flex;justify-content:center;align-items:center;gap:1.6rem}
+.ctl{border:0;background:none;padding:0}
+.ctl .disc{width:4rem;height:4rem;border-radius:50%;display:grid;place-items:center;background:var(--cream);color:var(--onCream);pointer-events:none}
+.ctl.main .disc{width:5rem;height:5rem}
+.ctl:disabled{opacity:.35;cursor:default}
+.ctl svg{width:2.3rem;height:2.3rem}
+.ctl.main svg{width:2.7rem;height:2.7rem}
+
+.pill{display:inline-flex;align-items:center;gap:.6rem;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:.6rem 1.2rem .6rem 1rem;font-size:1rem;font-variant-numeric:tabular-nums}
+.pill svg{width:1.3rem;height:1.3rem;color:var(--cream);pointer-events:none}
+.pill span{pointer-events:none}
+.foot{display:flex;align-items:center;justify-content:center;gap:.4rem;font-weight:300;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.foot svg{width:1.3rem;height:1.3rem;color:var(--cream)}
+
+/* Einstellungen und Verlauf */
+.history{justify-content:flex-start;text-align:left;overflow:auto}
+.history header{position:sticky;top:-.75rem;z-index:5;background:var(--bg);display:flex;align-items:center;gap:.5rem;margin:-.75rem 0 .5rem;padding:1rem 0 .5rem;width:100%}
+.history h1{font-weight:400;font-size:1.5rem;margin:0}
+.history section{width:100%;margin-bottom:1.5rem}
+.history h2{font-weight:500;font-size:1.1rem;margin:0 0 .2rem}
+.back{border:0;background:none;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink)}
+.back svg{width:1.6rem;height:1.6rem;pointer-events:none}
+.hint{color:var(--muted);font-size:.86rem;margin:0 0 .4rem}
+.vol{display:grid;grid-template-columns:6rem 1fr 3.4rem;align-items:center;gap:.75rem;padding:.35rem 0}
+.vol label{font-size:.95rem}
+.vol input{width:100%;accent-color:var(--cream);height:2rem}
+.vol output{white-space:nowrap;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.9rem}
+.rows{list-style:none;padding:0;margin:0;width:100%}
+.rows li{display:grid;grid-template-columns:auto 1fr 4.8rem;align-items:center;gap:.75rem;padding:.5rem 0;border-bottom:1px solid var(--line)}
+.rows li:last-child{border-bottom:0}
+.rows .m{white-space:nowrap;min-width:5.5rem}
+.rows .bar{height:.6rem;border-radius:999px;background:var(--segoff);overflow:hidden}
+.rows .bar i{display:block;height:100%;background:var(--seg);border-radius:999px}
+.rows .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.95rem}
+.rows li.current .v,.rows li.current .m{color:var(--ink);font-weight:600}
+.sum{color:var(--muted);margin:.5rem 0 0}
+/* Jeder Bereich ist eine eigene Karte, damit klar ist, wo er endet */
+.acc{width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:18px;margin-bottom:.75rem;padding:0 1rem}
+.acc.open{border-color:var(--cream)}
+.acc.open .acc-head{background:var(--cream);color:var(--onCream);margin:0 -1rem;width:calc(100% + 2rem);padding:1rem;border-radius:16px 16px 0 0}
+.acc.open .acc-head .chev{color:var(--onCream)}
+.acc-head{width:100%;display:flex;align-items:center;justify-content:space-between;gap:1rem;border:0;background:none;padding:1rem 0;font-size:1.2rem;font-weight:500;color:var(--ink);text-align:left}
+.acc-head .chev{width:1.4rem;height:1.4rem;color:var(--muted);transition:transform .2s ease;pointer-events:none}
+.acc-head > span{pointer-events:none}
+.acc-head[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.acc-body{padding:1rem 0 1.2rem}
+.acc-body section{margin-bottom:1.3rem}
+.acc-body section:last-child{margin-bottom:0}
+@media (prefers-reduced-motion: reduce){ .acc-head .chev{transition:none} }
+.yearnav{display:flex;align-items:center;justify-content:center;gap:.6rem}
+.ybtn{width:2.6rem;height:2.6rem;border-radius:50%;border:0;background:var(--bg);color:var(--ink);display:grid;place-items:center;padding:0}
+.ybtn svg{width:1.4rem;height:1.4rem;pointer-events:none}
+.yearbtn{border:0;background:none;padding:.4rem 1rem;border-radius:999px;font-size:1.05rem;font-weight:600;color:var(--ink)}
+.yearbtn[aria-pressed="true"]{background:var(--bg)}
+.yearsum{font-weight:var(--tw,300);font-size:2.4rem;line-height:1.1;text-align:center;margin-top:.2rem}
+#yearMeta{text-align:center}
+.chart{display:grid;grid-template-columns:repeat(12,1fr);gap:.3rem;height:9.5rem;margin-top:.25rem}
+.scale{text-align:right;color:var(--muted);font-size:.75rem;margin-top:.6rem;min-height:1.1em}
+.col{display:flex;flex-direction:column;align-items:stretch;gap:.3rem;border:0;background:none;padding:0;height:100%;min-width:0}
+.col .track{flex:1;position:relative;background:var(--segoff);border-radius:6px;overflow:hidden;pointer-events:none}
+.col .fill{position:absolute;left:0;right:0;bottom:0;background:var(--seg);opacity:.75;border-radius:6px 6px 0 0}
+.col .lbl{font-size:.72rem;color:var(--muted);text-align:center;pointer-events:none}
+.col[aria-pressed="true"] .fill{opacity:1}
+.col[aria-pressed="true"] .track{box-shadow:inset 0 0 0 2px var(--cream)}
+.col[aria-pressed="true"] .lbl{color:var(--ink);font-weight:600}
+.col.future{opacity:.35}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem .5rem;margin:.4rem 0 .2rem}
+.swatch{display:flex;flex-direction:column;align-items:center;gap:.35rem;border:0;background:none;padding:0;color:var(--muted);font-size:.75rem}
+.swatch svg{display:block;width:3.4rem;height:3.4rem}
+.swatch[aria-checked="true"] svg{border-radius:50%;box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--cream)}
+.swatch i{display:block;width:2.8rem;height:2.8rem;border-radius:50%;border:2px solid rgba(128,128,128,.35)}
+.swatch[aria-checked="true"] i{border-color:var(--cream);box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--cream)}
+.swatch[aria-checked="true"]{color:var(--ink)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;margin-top:.4rem}
+.segs{display:flex;gap:.5rem;margin:.6rem 0 0}
+.segbtn{flex:1;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:.55rem .5rem;font-size:.92rem;color:var(--muted)}
+.segbtn[aria-checked="true"]{background:var(--cream);border-color:var(--cream);color:var(--onCream)}
+.fontbtn{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:.5rem .4rem;text-align:center}
+.fontbtn[aria-checked="true"]{border-color:var(--cream)}
+.fontbtn b{display:block;font-weight:var(--tw,300);font-size:1.6rem;line-height:1.2}
+.fontbtn span{display:block;color:var(--muted);font-size:.75rem;font-family:var(--sans)}
+.note{color:var(--muted);font-size:.85rem;margin:.4rem 0 0}
+</style>
+</head>
+<body>
+  <main class="screen" id="timerView">
+    <button class="gear" id="openSettings" type="button" aria-label="Einstellungen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+
+    <div>
+      <div class="time" id="time">20:00</div>
+      <div class="sub" id="sub"></div>
+    </div>
+
+    <div class="clock" id="clock" role="slider" tabindex="0" aria-label="Dauer in Minuten" aria-valuemin="0" aria-valuemax="60" aria-valuenow="20">
+      <svg viewBox="0 0 300 300" aria-hidden="true">
+        <defs>
+          <linearGradient id="wood" x1="0" x2="1">
+            <stop offset="0" stop-color="#3B2416"/><stop offset=".45" stop-color="#7A5034"/><stop offset="1" stop-color="#2E1B10"/>
+          </linearGradient>
+          <linearGradient id="suede" x1="0" x2="1">
+            <stop offset="0" stop-color="#6E1E1E"/><stop offset=".45" stop-color="#B3393A"/><stop offset="1" stop-color="#5A1717"/>
+          </linearGradient>
+          <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+            <feDropShadow dx="5" dy="7" stdDeviation="4" flood-color="#2A1408" flood-opacity=".45"/>
+          </filter>
+        </defs>
+        <g id="segs"></g>
+        <!-- Klangschale von oben: wird je nach Form und Material gezeichnet -->
+        <g id="bowlArt"></g>
+        <!-- Klöppel als Zeiger -->
+        <g id="stick" filter="url(#shadow)">
+          <rect x="139" y="44" width="22" height="118" rx="11" fill="url(#wood)"/>
+          <rect x="136" y="28" width="28" height="48" rx="14" fill="url(#suede)"/>
+          <ellipse cx="150" cy="33" rx="12" ry="5.5" fill="#8E2A2A"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button class="ctl" id="partsBtn" type="button" aria-label="Abschnitte">
+        <span class="disc" id="partsIcon"></span>
+      </button>
+      <button class="ctl main" id="playBtn" type="button" aria-label="Starten">
+        <span class="disc" id="playIcon"></span>
+      </button>
+      <button class="ctl" id="resetBtn" type="button" aria-label="Zurücksetzen">
+        <span class="disc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 3v5h5"/></svg></span>
+      </button>
+    </div>
+
+    <button class="pill" id="openStats" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V13M10 20V6M15 20V10M20 20V4"/></svg>
+      <span id="monthPill">0 min</span>
+    </button>
+  </main>
+
+  <section class="screen history" id="statsView" hidden aria-label="Statistik">
+    <header>
+      <button class="back" id="closeStats" type="button" aria-label="Zurück zum Timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+      <h1>Statistik</h1>
+    </header>
+    <section>
+      <div class="yearnav">
+        <button type="button" class="ybtn" id="prevY" aria-label="Vorheriges Jahr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+        <button type="button" class="yearbtn" id="yearLbl" aria-label="Jahressumme zeigen"></button>
+        <button type="button" class="ybtn" id="nextY" aria-label="Nächstes Jahr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="yearsum" id="yearSum">0 min</div>
+      <p class="hint" id="yearMeta"></p>
+      <div class="scale" id="scale"></div>
+      <div class="chart" id="chart" role="group" aria-label="Minuten pro Monat"></div>
+      <p class="sum" id="sum"></p>
+      <p class="note" id="note"></p>
+    </section>
+  </section>
+
+  <section class="screen history" id="historyView" hidden aria-label="Einstellungen">
+    <header>
+      <button class="back" id="closeHistory" type="button" aria-label="Zurück zum Timer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
+      <h1>Einstellungen</h1>
+    </header>
+    <div class="acc">
+      <button type="button" class="acc-head" id="h-klang" data-p="klang" aria-expanded="false" aria-controls="p-klang"><span>Klänge</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="acc-body" id="p-klang" role="region" aria-labelledby="h-klang" hidden>
+    <section>
+      <h2>Gestrichene Schale</h2>
+      <p class="hint">Schwillt zwischen den Abschnitten an und wieder ab, und schwillt vor der letzten Klangschale an. Loslassen spielt sie zur Probe.</p>
+      <div class="vol"><label for="volGong">Lautstärke</label><input type="range" id="volGong" min="0" max="100" step="1"><output id="outGong"></output></div>
+      <div class="vol"><label for="swell">Dauer</label><input type="range" id="swell" min="4" max="30" step="1"><output id="outSwell"></output></div>
+    </section>
+    <section>
+      <h2>Klangschale</h2>
+      <p class="hint">Am Anfang und am Ende.</p>
+      <div class="vol"><label for="volBowl">Lautstärke</label><input type="range" id="volBowl" min="0" max="100" step="1"><output id="outBowl"></output></div>
+    </section>
+      </div>
+    </div>
+    <div class="acc">
+      <button type="button" class="acc-head" id="h-thema" data-p="thema" aria-expanded="false" aria-controls="p-thema"><span>Thema</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="acc-body" id="p-thema" role="region" aria-labelledby="h-thema" hidden>
+    <section>
+      <h2>Form der Schale</h2>
+      <div class="swatches" id="bowlStyles" role="radiogroup" aria-label="Form der Schale"></div>
+    </section>
+    <section>
+      <h2>Material</h2>
+      <div class="swatches" id="bowlLooks" role="radiogroup" aria-label="Material der Schale"></div>
+    </section>
+    <section>
+      <h2>Hintergrund</h2>
+      <div class="swatches" id="swatches" role="radiogroup" aria-label="Hintergrundfarbe"></div>
+    </section>
+      </div>
+    </div>
+    <div class="acc">
+      <button type="button" class="acc-head" id="h-schrift" data-p="schrift" aria-expanded="false" aria-controls="p-schrift"><span>Schrift</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="acc-body" id="p-schrift" role="region" aria-labelledby="h-schrift" hidden>
+      <div class="fonts" id="fonts" role="radiogroup" aria-label="Schrift"></div>
+      <div class="segs" role="radiogroup" aria-label="Schriftstärke">
+        <button type="button" class="segbtn" data-w="normal" role="radio">Normal</button>
+        <button type="button" class="segbtn" data-w="fett" role="radio" style="font-weight:600">Fett</button>
+      </div>
+      </div>
+    </div>
+    <div class="acc">
+      <button type="button" class="acc-head" id="h-daten" data-p="daten" aria-expanded="false" aria-controls="p-daten"><span>Daten</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="acc-body" id="p-daten" role="region" aria-labelledby="h-daten" hidden>
+        <section>
+          <p class="hint">Deine Statistik liegt nur auf diesem Gerät. Wenn du den Browser-Speicher löschst oder das Handy wechselst, ist sie weg. Lege deshalb ab und zu eine Sicherung an.</p>
+          <div class="segs">
+            <button type="button" class="segbtn" id="exportBtn">Sicherung speichern</button>
+            <button type="button" class="segbtn" id="importBtn">Sicherung laden</button>
+          </div>
+          <input type="file" id="importFile" accept="application/json,.json" hidden>
+          <p class="hint" id="dataMsg" role="status" style="margin-top:.6rem"></p>
+        </section>
+      </div>
+    </div>
+    <p class="note" style="text-align:center;margin-top:1rem">Version 1.0</p>
+  </section>
+
+<script>
+(function(){
+  "use strict";
+  const MONTHS = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  const SHORT = ["Jan.","Feb.","März","Apr.","Mai","Juni","Juli","Aug.","Sept.","Okt.","Nov.","Dez."];
+  const $ = id => document.getElementById(id);
+  const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+  const SVGNS = "http://www.w3.org/2000/svg";
+
+  /* ---------- Einstellungen ---------- */
+  let cfg = {min:20, parts:1, vBowl:67, vGong:40, swell:12, bg:"espresso", font:"figtree", weight:"normal"};
+  try{
+    const s = JSON.parse(localStorage.getItem("gong-cfg")||"null");
+    if(s){
+      cfg.min = clamp(s.min ?? s.total ?? 20, 1, 60);
+      cfg.parts = clamp(s.parts||1, 1, 6);
+      if(typeof s.swell === "number") cfg.swell = clamp(s.swell, 4, 30);
+      if(typeof s.bg === "string") cfg.bg = s.bg;
+      if(typeof s.font === "string") cfg.font = s.font;
+      if(typeof s.look === "string") cfg.look = s.look;
+      if(typeof s.style === "string") cfg.style = s.style;
+      if(typeof s.lastMin === "number") cfg.lastMin = clamp(s.lastMin, 1, 60);
+      if(s.weight === "fett" || s.weight === "normal") cfg.weight = s.weight;
+      ["vBowl","vGong"].forEach(k => { if(typeof s[k] === "number") cfg[k] = clamp(s[k], 0, 100); });
+    }
+  }catch(e){}
+  const saveCfg = () => { try{ localStorage.setItem("gong-cfg", JSON.stringify(cfg)); }catch(e){} };
+
+  /* ---------- Statistik-Speicher ---------- */
+  let months = {};
+  try{ months = JSON.parse(localStorage.getItem("gong-stats")||"{}") || {}; }catch(e){ months = {}; }
+  const saveLocal = () => { try{ localStorage.setItem("gong-stats", JSON.stringify(months)); }catch(e){} };
+  function pushMonth(){}   // eigenständige App: nur lokale Speicherung
+  // Zeit gutschreiben; eine Einheit zählt nur beim ersten Gutschreiben als neue Einheit
+  function record(sec, when, isNew){
+    sec = Math.round(sec);
+    if(sec < 1 || !when) return;
+    const ym = when.getFullYear() + "-" + String(when.getMonth()+1).padStart(2,"0");
+    const d = String(when.getDate());
+    // immer auf einer beschreibbaren Kopie arbeiten
+    const m = months[ym] = JSON.parse(JSON.stringify(months[ym] || {days:{}, count:0}));
+    m.days = m.days || {};
+    m.days[d] = (m.days[d]||0) + sec;
+    if(isNew !== false) m.count = (m.count||0) + 1;
+    saveLocal(); pushMonth(ym); renderMonth(); renderHistory();
+  }
+  function setNote(){ $("note").textContent = "Wird auf diesem Gerät gespeichert. Unter Einstellungen › Daten kannst du eine Sicherung anlegen."; }
+  const data = () => months;
+  const monthSum = ym => Object.values((data()[ym]||{}).days||{}).reduce((a,b)=>a+b, 0);
+
+  /* ---------- Klang ---------- */
+  let ctx = null, master = null, bus = null, previewBus = null;
+  function audio(){
+    if(!ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 3;
+      master = ctx.createGain(); master.gain.value = .55;
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+    if(ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function newBus(){ const b = ctx.createGain(); b.connect(master); return b; }
+  function fadeOut(b, sec){
+    if(!b) return;
+    try{
+      b.gain.cancelScheduledValues(ctx.currentTime);
+      b.gain.setValueAtTime(b.gain.value, ctx.currentTime);
+      b.gain.linearRampToValueAtTime(0, ctx.currentTime + sec);
+      setTimeout(() => { try{ b.disconnect(); }catch(e){} }, sec*1000 + 200);
+    }catch(e){}
+  }
+  function tone(dest, t, f, amp, decay, attack, beat){
+    const one = (freq, a) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(a, t+attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, t+decay);
+      o.connect(g); g.connect(dest); o.start(t); o.stop(t+decay+.1);
+    };
+    one(f, amp);
+    if(beat) one(f + beat, amp*.7);
+  }
+  let noiseBuf = null;
+  function noise(){
+    if(noiseBuf) return noiseBuf;
+    const len = ctx.sampleRate*2; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for(let i=0;i<len;i++) ch[i] = Math.random()*2-1;
+    return noiseBuf;
+  }
+  // angeschlagene Klangschale (Anfang und Ende)
+  function bowl(d, t, v){
+    const f = 528;
+    [[1,.32,7],[2.71,.12,5],[5.15,.05,3],[8.2,.02,1.6]].forEach(([r,a,dc]) => tone(d, t, f*r, a*v, dc, .015, 1.6));
+  }
+  // gestrichene Schale; Hüllkurve wird von außen gesetzt
+  function rubbedVoice(d, t0, end, setEnvelope){
+    const out = ctx.createGain(); setEnvelope(out.gain); out.connect(d);
+    const amp = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+    amp.gain.value = .65; lfo.frequency.value = 2.4; lg.gain.value = .35;
+    lfo.connect(lg); lg.connect(amp.gain); amp.connect(out);
+    [[264,.22],[265.2,.16],[716,.07],[1360,.02]].forEach(([f,a]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f; g.gain.value = a; o.connect(g); g.connect(amp); o.start(t0); o.stop(end + .1);
+    });
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    n.buffer = noise(); n.loop = true; bp.type = "bandpass"; bp.frequency.value = 264; bp.Q.value = 12; ng.gain.value = .25;
+    n.connect(bp); bp.connect(ng); ng.connect(amp); n.start(t0); n.stop(end + .1);
+    lfo.start(t0); lfo.stop(end + .1);
+  }
+  // Zwischenklang: an- und wieder abschwellend, Höhepunkt in der Mitte
+  function swellBowl(d, t0, dur, v){
+    if(dur < 1 || v <= 0) return;
+    rubbedVoice(d, t0, t0 + dur, g => {
+      g.setValueAtTime(0.0001, t0);
+      g.linearRampToValueAtTime(.5*v, t0 + dur/2);
+      g.linearRampToValueAtTime(0.0001, t0 + dur);
+    });
+  }
+  // Ankündigung vor der letzten Schale: gleicher Anstieg wie beim Zwischenklang, dann klingt sie unter der Schale aus
+  function riseBowl(d, t0, tPeak, v){
+    if(tPeak - t0 < 1 || v <= 0) return;
+    rubbedVoice(d, t0, tPeak + 2.5, g => {
+      g.setValueAtTime(0.0001, t0);
+      g.linearRampToValueAtTime(.5*v, tPeak);
+      g.linearRampToValueAtTime(0.0001, tPeak + 2.5);
+    });
+  }
+  const VB = () => cfg.vBowl/100*1.5, VS = () => cfg.vGong/100*1.5;
+
+  function preview(fn){
+    audio(); fadeOut(previewBus, .2);
+    previewBus = newBus(); fn(previewBus, ctx.currentTime + .25);
+  }
+
+  /* ---------- Timer ---------- */
+  const idleRun = () => ({status:"idle", acc:0, t0:0, startedOn:null, total:0, parts:1, committed:0});
+  // Zwischenstand sichern: nur den noch nicht gespeicherten Teil gutschreiben
+  function commit(upTo){
+    if(!run.startedOn) return;
+    const tot = upTo == null ? elapsed() : upTo;
+    const delta = Math.floor(tot - run.committed);
+    if(delta < 1) return;
+    if(run.committed === 0 && delta < 5 && upTo != null) return;   // versehentliches Antippen nicht zählen
+    const isNew = run.committed === 0;
+    run.committed += delta;
+    try{ record(delta, run.startedOn, isNew); }catch(err){}
+  }
+  let run = idleRun(), wakeLock = null;
+  const elapsed = () => run.status === "running" ? run.acc + (Date.now()-run.t0)/1000 : run.acc;
+
+  function schedule(){
+    fadeOut(bus, .4);
+    bus = newBus();
+    const now = ctx.currentTime + .05, E = elapsed(), T = run.total, L = T / run.parts;
+    const D = Math.min(cfg.swell, L*.9);
+    for(let k=1;k<run.parts;k++){
+      const st = k*L - E - D/2;
+      if(st >= 0) swellBowl(bus, now + st, D, VS());
+    }
+    const atEnd = Math.max(0, T - E), rise = D/2;
+    riseBowl(bus, now + Math.max(0, atEnd - rise), now + atEnd, VS());
+    bowl(bus, now + atEnd, VB());
+    bowl(bus, now + atEnd + 5, VB());     // am Ende zweimal
+  }
+  async function keepAwake(on){
+    try{
+      if(on && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+      else if(!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+    }catch(e){}
+  }
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "hidden" && run.status === "running") commit();
+  });
+  window.addEventListener("pagehide", () => { if(run.status === "running") commit(); });
+  document.addEventListener("visibilitychange", () => {
+    if(document.visibilityState === "visible" && run.status === "running") keepAwake(true);
+  });
+
+  function play(){
+    if(run.status === "idle" || run.status === "done"){
+      if(cfg.min < 1) return;
+      audio(); fadeOut(bus, .3);
+      run = {status:"running", acc:0, t0:Date.now(), startedOn:new Date(), total:cfg.min*60, parts:cfg.parts, committed:0};
+      cfg.lastMin = cfg.min; saveCfg();
+      const g = newBus(); bowl(g, ctx.currentTime + .05, VB());
+      schedule(); keepAwake(true);
+    } else if(run.status === "running"){
+      run.acc = elapsed(); run.status = "paused"; commit(); fadeOut(bus, .4); bus = null; keepAwake(false);
+    } else {
+      audio(); run.t0 = Date.now(); run.status = "running"; schedule(); keepAwake(true);
+    }
+    render();
+  }
+  function reset(){
+    const was = run.status;
+    if(was === "running" || was === "paused") commit(elapsed());
+    if(was === "idle" && cfg.lastMin){ cfg.min = cfg.lastMin; saveCfg(); }   // zurück zur zuletzt benutzten Zeit
+    run = idleRun();
+    try{ if(ctx) fadeOut(bus, .5); }catch(err){}
+    bus = null; keepAwake(false); render();
+  }
+  function cycleParts(){
+    if(run.status === "running" || run.status === "paused") return;
+    cfg.parts = cfg.parts >= 6 ? 1 : cfg.parts + 1;
+    saveCfg();
+    if(run.status === "done") run = idleRun();
+    render();
+  }
+  function tick(){
+    if(run.status === "running" && elapsed() >= run.total){
+      run.acc = run.total; run.status = "done"; keepAwake(false);
+      commit(run.total);
+      render();
+    } else if(run.status === "running"){
+      renderClock();
+      if(elapsed() - run.committed >= 30) commit();   // alle 30 Sekunden sichern
+      // laufende Einheit live in Monatsanzeige und Statistik einrechnen
+      const ls = Math.floor(elapsed()/60);
+      if(ls !== lastLiveMin){ lastLiveMin = ls; renderMonth(); if(!$("statsView").hidden) renderHistory(); }
+    }
+  }
+  setInterval(tick, 250);
+  // nach Bildschirmsperre oder App-Wechsel sofort den richtigen Stand zeigen (auch das Ende bei 00:00)
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") tick(); });
+  window.addEventListener("focus", tick);
+
+  /* ---------- Schale und Klöppel ---------- */
+  const R_SEG = 140;
+  function pt(min, r){ const a = min/60*2*Math.PI; return [150 + r*Math.sin(a), 150 - r*Math.cos(a)]; }
+  function arc(m1, m2, r){
+    const [x1,y1] = pt(m1, r), [x2,y2] = pt(m2, r);
+    return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${(m2-m1) > 30 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+  }
+  const SEG_W = 11;
+  const CAP = (SEG_W/2) / (2*Math.PI*R_SEG) * 60;   // runde Kappe, umgerechnet in Minuten
+  function drawSegs(totalMin, parts, remainingMin){
+    const g = $("segs"); g.textContent = "";
+    if(totalMin <= 0) return;
+    const L = totalMin/parts;
+    const gap = parts > 1 ? Math.min(L*.3, Math.max(.4, L*.07)) : 0;   // sichtbare Lücke
+    const mk = (m1, m2, color) => {
+      if(m2 - m1 < .02){   // sehr kurz: als Punkt
+        const [x,y] = pt(m1, R_SEG), c = document.createElementNS(SVGNS, "circle");
+        c.setAttribute("cx", x.toFixed(2)); c.setAttribute("cy", y.toFixed(2)); c.setAttribute("r", SEG_W/2); c.setAttribute("fill", color);
+        g.appendChild(c); return;
+      }
+      const p = document.createElementNS(SVGNS, "path");
+      p.setAttribute("d", m2 - m1 >= 59.9 ? arc(0, 29.999, R_SEG) + " " + arc(30, 59.999, R_SEG) : arc(m1, m2, R_SEG));
+      p.setAttribute("fill","none"); p.setAttribute("stroke", color);
+      p.setAttribute("stroke-width", SEG_W); p.setAttribute("stroke-linecap", m2 - m1 >= 59.9 ? "butt" : "round");
+      g.appendChild(p);
+    };
+    if(parts === 1 && totalMin >= 60){ mk(0, 60, "var(--segoff)"); if(remainingMin >= 59.99) mk(0, 60, "var(--seg)"); else if(remainingMin > CAP) mk(CAP, remainingMin - CAP, "var(--seg)"); return; }
+    for(let k=0;k<parts;k++){
+      let lo = k*L + gap/2 + CAP, hi = (k+1)*L - gap/2 - CAP;
+      if(hi < lo){ lo = hi = (k+.5)*L; }
+      mk(lo, hi, "var(--segoff)");
+      if(remainingMin > lo - CAP){
+        const end = Math.min(hi, Math.max(lo, remainingMin - CAP));
+        mk(lo, end, "var(--seg)");
+      }
+    }
+  }
+  function setClock(totalMin, parts, remainingMin){
+    $("stick").setAttribute("transform", `rotate(${(remainingMin/60*360).toFixed(2)} 150 150)`);
+    drawSegs(totalMin, parts, remainingMin);
+  }
+
+  const clock = $("clock");
+  let dragging = false;
+  const canSet = () => run.status === "idle" || run.status === "done";
+  function minutesFromEvent(e, guard){
+    const r = clock.getBoundingClientRect();
+    const dx = e.clientX - (r.left + r.width/2), dy = e.clientY - (r.top + r.height/2);
+    let a = Math.atan2(dx, -dy); if(a < 0) a += 2*Math.PI;
+    let m = Math.round(a/(2*Math.PI)*60);
+    if(m === 60) m = cfg.min > 30 ? 60 : 0;
+    if(guard && cfg.min >= 45 && m <= 15) m = 60;
+    if(guard && cfg.min <= 15 && m >= 45) m = 0;
+    return m;
+  }
+  clock.addEventListener("pointerdown", e => {
+    if(!canSet()) return;
+    if(run.status === "done") run = idleRun();
+    dragging = true; try{ clock.setPointerCapture(e.pointerId); }catch(err){}
+    cfg.min = minutesFromEvent(e, false); render(); e.preventDefault();
+  });
+  clock.addEventListener("pointermove", e => {
+    if(!dragging) return;
+    const m = minutesFromEvent(e, true);
+    if(m !== cfg.min){ cfg.min = m; render(); }
+  });
+  const endDrag = () => { if(dragging){ dragging = false; saveCfg(); } };
+  clock.addEventListener("pointerup", endDrag);
+  clock.addEventListener("pointercancel", endDrag);
+  clock.addEventListener("lostpointercapture", endDrag);
+  clock.addEventListener("keydown", e => {
+    if(!canSet()) return;
+    const d = {ArrowUp:1, ArrowRight:1, ArrowDown:-1, ArrowLeft:-1, PageUp:5, PageDown:-5}[e.key];
+    if(d){ if(run.status === "done") run = idleRun(); cfg.min = clamp(cfg.min + d, 0, 60); saveCfg(); render(); e.preventDefault(); }
+  });
+
+  /* ---------- Tippen: Klick und Touch, ohne Doppelauslösung ---------- */
+  function onTap(el, fn){
+    let last = 0, sx = 0, sy = 0;
+    el.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+    const h = e => {
+      if(e.type === "pointerup"){
+        if(e.pointerType === "mouse") return;
+        if(Math.abs(e.clientX - sx) > 12 || Math.abs(e.clientY - sy) > 12) return;
+      }
+      if(el.disabled) return;
+      const n = Date.now(); if(n - last < 450) return; last = n;
+      fn(e);
+    };
+    el.addEventListener("click", h); el.addEventListener("pointerup", h);
+  }
+
+  /* ---------- Darstellung ---------- */
+  function fmtClock(s){ s = Math.max(0, Math.ceil(s)); return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0"); }
+  function fmtDur(sec){
+    if(sec > 0 && sec < 60) return "unter 1 min";
+    const mins = Math.round(sec/60), h = Math.floor(mins/60), m = mins%60;
+    if(!h) return m + " min";
+    return m ? h + " h " + m + " min" : h + " h";
+  }
+  const SV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.6v14.8a1.2 1.2 0 0 0 1.8 1l11.6-7.4a1.2 1.2 0 0 0 0-2L9.8 3.6A1.2 1.2 0 0 0 8 4.6z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.6" height="16" rx="1.4"/><rect x="13.9" y="4" width="4.6" height="16" rx="1.4"/></svg>';
+  function partsIcon(n){
+    if(n <= 1) return SV + '<circle cx="12" cy="12" r="8.8"/></svg>';
+    const r = 8.8, gap = 26, seg = 360/n, p = a => [12 + r*Math.sin(a*Math.PI/180), 12 - r*Math.cos(a*Math.PI/180)];
+    let d = "";
+    for(let k=0;k<n;k++){
+      const a1 = k*seg + gap/2, a2 = (k+1)*seg - gap/2, [x1,y1] = p(a1), [x2,y2] = p(a2);
+      d += `M${x1.toFixed(2)} ${y1.toFixed(2)}A${r} ${r} 0 ${a2-a1 > 180 ? 1 : 0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+    }
+    return SV + '<path d="' + d + '"/></svg>';
+  }
+
+  function renderClock(){
+    const active = run.status === "running" || run.status === "paused";
+    const total = active || run.status === "done" ? run.total : cfg.min*60;
+    const P = active || run.status === "done" ? run.parts : cfg.parts;
+    const remaining = active ? Math.max(0, run.total - elapsed()) : run.status === "done" ? 0 : total;
+    const L = total / P;
+    setClock(total/60, P, remaining/60);
+    $("time").textContent = fmtClock(remaining);
+    let sub;
+    if(run.status === "done") sub = "Fertig · " + fmtDur(run.total);
+    else if(run.status === "paused") sub = "Pausiert";
+    else if(run.status === "running") sub = P > 1 ? "Abschnitt " + Math.min(P, Math.floor(elapsed()/L)+1) + " von " + P : "";
+    else if(cfg.min < 1) sub = "Klöppel auf die gewünschte Zeit ziehen";
+    else sub = P > 1 ? P + " Abschnitte à " + fmtClock(L) : "";
+    $("sub").textContent = sub;
+    clock.setAttribute("aria-valuenow", String(Math.round(remaining/60)));
+  }
+  // Zeit der gerade laufenden (oder pausierten) Einheit, noch nicht gespeichert
+  let lastLiveMin = -1;
+  const live = () => (run.status === "running" || run.status === "paused") && run.startedOn ? Math.max(0, elapsed() - run.committed) : 0;
+  const liveFor = k => {
+    const v = live(); if(!v) return 0;
+    const d = run.startedOn;
+    return k === d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") ? v : 0;
+  };
+  function render(){
+    renderMonth();
+    const s = run.status, active = s === "running" || s === "paused";
+    $("playIcon").innerHTML = s === "running" ? ICON_PAUSE : ICON_PLAY;
+    $("playBtn").setAttribute("aria-label", s === "running" ? "Pause" : s === "paused" ? "Weiter" : "Start");
+    $("playBtn").disabled = !active && cfg.min < 1;
+    $("resetBtn").disabled = s === "idle" && (!cfg.lastMin || cfg.min === cfg.lastMin);
+    $("partsIcon").innerHTML = partsIcon(cfg.parts);
+    $("partsBtn").disabled = active;
+    $("partsBtn").setAttribute("aria-label", cfg.parts + (cfg.parts === 1 ? " Abschnitt" : " Abschnitte") + ", tippen zum Ändern");
+    clock.classList.toggle("locked", active);
+    renderClock();
+  }
+
+  const today = new Date();
+  const ymKey = (y,m) => y + "-" + String(m+1).padStart(2,"0");
+  function renderMonth(){
+    const sec = monthSum(ymKey(today.getFullYear(), today.getMonth())) + liveFor(ymKey(today.getFullYear(), today.getMonth()));
+    $("monthPill").textContent = fmtDur(sec) + " im " + MONTHS[today.getMonth()];
+    $("openStats").setAttribute("aria-label", "Statistik öffnen, " + fmtDur(sec) + " im " + MONTHS[today.getMonth()]);
+  }
+  let viewYear = today.getFullYear(), selMonth = null;   // null = ganzes Jahr
+  const LETTERS = ["J","F","M","A","M","J","J","A","S","O","N","D"];
+  function renderHistory(){
+    const cy = today.getFullYear(), cm = today.getMonth(), y = viewYear;
+    $("yearLbl").textContent = String(y);
+    $("yearLbl").setAttribute("aria-pressed", String(selMonth === null));
+    const vals = []; let tot = 0;
+    for(let m=0;m<12;m++){ const k = ymKey(y,m), v = monthSum(k) + liveFor(k); vals.push(v); tot += v; }
+    if(selMonth === null){
+      $("yearSum").textContent = fmtDur(tot);
+      $("yearMeta").textContent = "Im Jahr " + y;
+    } else {
+      $("yearSum").textContent = fmtDur(vals[selMonth]);
+      $("yearMeta").textContent = "Im " + MONTHS[selMonth] + " " + y;
+    }
+    // gleiche Skala für alle Jahre, damit Jahre vergleichbar sind
+    const max = Math.max(1, ...Object.keys(data()).map(monthSum));
+    $("scale").textContent = max > 1 ? "Volle Balkenhöhe: " + fmtDur(max) : "";
+    const chart = $("chart"); chart.textContent = "";
+    vals.forEach((v, m) => {
+      const future = y > cy || (y === cy && m > cm);
+      const c = document.createElement("button");
+      c.type = "button"; c.className = "col" + (future ? " future" : "");
+      c.setAttribute("aria-pressed", String(m === selMonth));
+      c.setAttribute("aria-label", MONTHS[m] + " " + y + ": " + (v ? fmtDur(v) : "keine Zeit"));
+      const tr = document.createElement("span"); tr.className = "track";
+      const f = document.createElement("span"); f.className = "fill"; f.style.height = (v ? Math.max(3, v/max*100) : 0) + "%";
+      tr.appendChild(f);
+      const l = document.createElement("span"); l.className = "lbl"; l.textContent = LETTERS[m];
+      c.append(tr, l);
+      onTap(c, () => { selMonth = m; renderHistory(); });
+      chart.appendChild(c);
+    });
+    let all = 0;
+    for(const k of Object.keys(data())) all += monthSum(k);
+    all += live();
+    $("sum").textContent = "Insgesamt seit Beginn: " + fmtDur(all);
+  }
+  function shiftYear(d){ viewYear += d; selMonth = null; renderHistory(); }
+
+
+
+  /* ---------- Aussehen der Schale ---------- */
+  const LOOKS = {
+    messing: {name:"Messing", rim:["#2E211C","#6E5146","#3A2A24"], inside:["#FBE3AE","#E7B068","#B8742F","#6A3A17"], ring:"#F2C27E", sheen:"#FFF6DE", so:.75},
+    bronze:  {name:"Alte Bronze", rim:["#1E1712","#4A3A2C","#241B15"], inside:["#D9B67A","#9C7440","#6A4A24","#33200E"], ring:"#B8925A", sheen:"#F3E2BE", so:.45},
+    kupfer:  {name:"Kupfer", rim:["#2A1610","#6A3A2A","#331B13"], inside:["#F7C2A0","#D9814F","#A24C26","#5A2210"], ring:"#F0A27A", sheen:"#FFE7D8", so:.7},
+    silber:  {name:"Silber", rim:["#1E2124","#5B6168","#2A2E33"], inside:["#F4F5F6","#C9CDD2","#8D939B","#4A4F57"], ring:"#E2E6EA", sheen:"#FFFFFF", so:.8}
+  };
+  // Formen: gleiche Materialfarben, aber anderer Rand, andere Lichtreflexe, andere Oberfläche
+  const STYLES = {
+    klassisch:{name:"Klassisch"}, ringe:{name:"Gravur"}, tief:{name:"Tief"}, flach:{name:"Flach"}
+  };
+  function buildBowl(style, l, p){
+    const [c0,c1,c2,c3] = l.inside, [r0,r1,r2] = l.rim, u = id => `url(#${p}${id})`;
+    const grad = (id, stops, at) => `<radialGradient id="${p}${id}" ${at || 'cx="50%" cy="50%" r="50%"'}>` +
+      stops.map(([o,c,a]) => `<stop offset="${o}" stop-color="${c}"${a == null ? "" : ` stop-opacity="${a}"`}/>`).join("") + `</radialGradient>`;
+    const circ = (r, attrs) => `<circle cx="150" cy="150" r="${r}" ${attrs}/>`;
+    const inside = grad("in", [[0,c0],[.3,c1],[.65,c2],[1,c3]], 'cx="40%" cy="38%" r="70%"');
+    const sheen = grad("sh", [[0,l.sheen,l.so],[1,l.sheen,0]]);
+    const rimClassic = grad("rim", [[.86,r0],[.93,r1],[1,r2]]);
+    const spots = `<ellipse cx="112" cy="118" rx="34" ry="22" fill="${u("sh")}" transform="rotate(-25 112 118)"/><ellipse cx="170" cy="196" rx="18" ry="10" fill="${u("sh")}" opacity=".6"/>`;
+    const ring = r => circ(r, `fill="none" stroke="${l.ring}" stroke-opacity=".7" stroke-width="1.5"`);
+    let defs = "", body = "";
+    if(style === "ringe"){
+      defs = rimClassic + inside + sheen;
+      body = circ(126, `fill="${u("rim")}"`) + circ(112, `fill="${u("in")}"`);
+      [105, 100.5, 66, 62.5].forEach(r => {
+        body += circ(r, `fill="none" stroke="${r0}" stroke-opacity=".35" stroke-width="1.3"`) + circ(r + .9, `fill="none" stroke="${l.ring}" stroke-opacity=".35" stroke-width=".8"`);
+      });
+      body += circ(16, `fill="none" stroke="${l.ring}" stroke-opacity=".5" stroke-width="1.2"`) + circ(5, `fill="${l.ring}" fill-opacity=".45"`) + ring(112) + spots;
+    } else if(style === "tief"){
+      defs = rimClassic + grad("dp", [[0,c0],[.22,c1],[.55,c2],[.85,c3],[1,r0]], 'cx="50%" cy="47%" r="55%"') + sheen;
+      body = circ(126, `fill="${u("rim")}"`) + circ(112, `fill="${u("dp")}"`) + ring(112)
+        + `<ellipse cx="150" cy="96" rx="44" ry="13" fill="${u("sh")}"/>`;
+    } else if(style === "flach"){
+      body = circ(126, `fill="${r1}"`) + circ(112, `fill="${c1}"`) + circ(112, `fill="none" stroke="${c0}" stroke-width="3"`)
+        + circ(84, `fill="none" stroke="${c2}" stroke-opacity=".6" stroke-width="2"`) + circ(54, `fill="none" stroke="${c2}" stroke-opacity=".4" stroke-width="1.5"`);
+    } else {
+      defs = rimClassic + inside + sheen;
+      body = circ(126, `fill="${u("rim")}"`) + circ(112, `fill="${u("in")}"`) + ring(112) + spots;
+    }
+    return `<defs>${defs}</defs>${body}`;
+  }
+  function applyBowl(){
+    const l = LOOKS[cfg.look] || LOOKS.messing, st = STYLES[cfg.style] ? cfg.style : "klassisch";
+    $("bowlArt").innerHTML = buildBowl(st, l, "bw-");
+    // Vorschauen der Formen im aktuellen Material
+    document.querySelectorAll("#bowlStyles .swatch").forEach(x => {
+      x.querySelector("svg").innerHTML = buildBowl(x.dataset.k, l, "pv-" + x.dataset.k + "-");
+      x.setAttribute("aria-checked", String(x.dataset.k === st));
+    });
+    document.querySelectorAll("#bowlLooks .swatch").forEach(x => x.setAttribute("aria-checked", String(x.dataset.k === cfg.look)));
+  }
+  Object.entries(STYLES).forEach(([k, st]) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "swatch"; el.dataset.k = k; el.setAttribute("role","radio");
+    const sv = document.createElementNS(SVGNS, "svg"); sv.setAttribute("viewBox", "22 22 256 256"); sv.setAttribute("aria-hidden", "true");
+    const nm = document.createElement("span"); nm.textContent = st.name;
+    el.append(sv, nm);
+    onTap(el, () => { cfg.style = k; saveCfg(); applyBowl(); });
+    $("bowlStyles").appendChild(el);
+  });
+  Object.entries(LOOKS).forEach(([k, l]) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "swatch"; el.dataset.k = k; el.setAttribute("role","radio");
+    const dot = document.createElement("i");
+    dot.style.background = `radial-gradient(circle at 40% 38%, ${l.inside[0]} 0, ${l.inside[1]} 25%, ${l.inside[2]} 55%, ${l.inside[3]} 74%, ${l.rim[1]} 80%, ${l.rim[0]} 100%)`;
+    const nm = document.createElement("span"); nm.textContent = l.name;
+    el.append(dot, nm);
+    onTap(el, () => { cfg.look = k; saveCfg(); applyBowl(); });
+    $("bowlLooks").appendChild(el);
+  });
+
+  /* ---------- Darstellung: Hintergrund und Schrift ---------- */
+  const DARK = {ink:"#EEE4D4", muted:"#A99A88", cream:"#EAD8B8", onCream:"#2A231F", seg:"#E2C79A", scheme:"dark"};
+  const LIGHT = {ink:"#2A231F", muted:"#6E6255", cream:"#3B2F28", onCream:"#F4ECDF", seg:"#8C6A3C", scheme:"light"};
+  // Flächen werden aus dem Hintergrund abgeleitet: bei dunklen Tönen etwas heller, bei hellen etwas dunkler
+  function mix(hex, to, t){
+    const a = parseInt(hex.slice(1),16), b = parseInt(to.slice(1),16);
+    const ch = (x,y) => Math.round(x + (y-x)*t);
+    const r = ch(a>>16, b>>16), g = ch((a>>8)&255, (b>>8)&255), bl = ch(a&255, b&255);
+    return "#" + ((1<<24) + (r<<16) + (g<<8) + bl).toString(16).slice(1);
+  }
+  // Akzentfarben aus dem Farbton des Hintergrunds ableiten, damit alles stimmig bleibt
+  function toHsl(hex){
+    const n = parseInt(hex.slice(1),16), r = (n>>16)/255, g = ((n>>8)&255)/255, b = (n&255)/255;
+    const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2, d = mx-mn;
+    let h = 0, sat = 0;
+    if(d){
+      sat = d / (1 - Math.abs(2*l - 1));
+      h = mx === r ? ((g-b)/d) % 6 : mx === g ? (b-r)/d + 2 : (r-g)/d + 4;
+      h = (h*60 + 360) % 360;
+    }
+    return [h, sat, l];
+  }
+  const hsl = (h, sat, l) => `hsl(${h.toFixed(0)} ${(sat*100).toFixed(0)}% ${(l*100).toFixed(0)}%)`;
+  function theme(name, bg, light){
+    const [h, sat] = toHsl(bg);
+    const as = clamp(sat*.8 + .15, .15, .5);
+    const t = light ? "#000000" : "#FFFFFF";
+    const c = light
+      ? {ink:hsl(h, as*.55, .16), cream:hsl(h, as, .27), onCream:hsl(h, as*.4, .95), seg:hsl(h, as, .32), scheme:"light"}
+      : {ink:hsl(h, as*.55, .92), cream:hsl(h, as, .80), onCream:hsl(h, as*.6, .14), seg:hsl(h, as, .78), scheme:"dark"};
+    // gedämpfter Text: zwischen Schrift und Hintergrund
+    const [ih] = [h];
+    c.muted = light ? hsl(ih, as*.35, .36) : hsl(ih, as*.35, .70);
+    return Object.assign({name, bg, surface:mix(bg,t,light?.05:.07), line:mix(bg,t,light?.1:.12), segoff:mix(bg,t,light?.14:.17)}, c);
+  }
+  const BGS = {
+    nacht:     theme("Nacht",      "#151C2E"),
+    espresso:  theme("Espresso",   "#2A231F"),
+    aubergine: theme("Aubergine",  "#33192F"),
+    wald:      theme("Wald",       "#1C3123"),
+    petrol:    theme("Petrol",     "#123437"),
+    mokka:     theme("Mokka",      "#47372E"),
+    rosenholz: theme("Rosenholz",  "#5A3A3E"),
+    rauchblau: theme("Rauchblau",  "#3B4A5C"),
+    moos:      theme("Moos",       "#435036"),
+    bernstein: theme("Bernstein",  "#6A4A26"),
+    taupe:     theme("Taupe",      "#6A5F57"),
+    schiefer:  theme("Schiefer",   "#5F6870"),
+    stein:     theme("Stein",      "#B4AFA7", true),
+    taube:     theme("Taubenblau", "#A9B5C3", true),
+    lehm:      theme("Lehm", "#C4A98C", true),
+    linde:     theme("Lindgrün", "#BCC8A9", true),
+    rose:      theme("Rosé", "#D8C0BA", true),
+    salbei:    theme("Salbei", "#D9E0D1", true),
+    nebel:     theme("Nebel", "#DEE3EA", true),
+    sand:      theme("Sand",       "#E8DDCB", true)
+  };
+  const FONTS = {
+    figtree:  {name:"Figtree",   css:'"Figtree", system-ui, sans-serif'},
+    jost:     {name:"Jost",      css:'"Jost", system-ui, sans-serif'},
+    nunito:   {name:"Nunito",    css:'"Nunito", system-ui, sans-serif'},
+    plex:     {name:"Plex Mono", css:'"IBM Plex Mono", ui-monospace, monospace'},
+    quicksand:{name:"Quicksand", css:'"Quicksand", system-ui, sans-serif'},
+    raleway:  {name:"Raleway",   css:'"Raleway", system-ui, sans-serif'},
+    josefin:  {name:"Josefin",   css:'"Josefin Sans", system-ui, sans-serif'},
+    space:    {name:"Space Grotesk", css:'"Space Grotesk", system-ui, sans-serif'},
+    lora:     {name:"Lora",      css:'"Lora", Georgia, serif'}
+  };
+  function applyLook(){
+    const b = BGS[cfg.bg] || BGS.espresso, f = FONTS[cfg.font] || FONTS.figtree, st = document.documentElement.style;
+    st.setProperty("--bg", b.bg); st.setProperty("--surface", b.surface);
+    st.setProperty("--segoff", b.segoff); st.setProperty("--line", b.line);
+    ["ink","muted","cream","onCream","seg"].forEach(k => st.setProperty("--" + k, b[k]));
+    st.colorScheme = b.scheme;
+    st.setProperty("--sans", f.css);
+    st.setProperty("--tw", cfg.weight === "fett" ? "600" : "300");
+    st.setProperty("--bw", cfg.weight === "fett" ? "600" : "400");
+    document.querySelectorAll(".segbtn[data-w]").forEach(x => x.setAttribute("aria-checked", String(x.dataset.w === cfg.weight)));
+    const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.content = b.bg;
+    document.querySelectorAll("#swatches .swatch").forEach(x => x.setAttribute("aria-checked", String(x.dataset.k === cfg.bg)));
+    document.querySelectorAll(".fontbtn").forEach(x => x.setAttribute("aria-checked", String(x.dataset.k === cfg.font)));
+  }
+  Object.entries(BGS).forEach(([k, b]) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "swatch"; el.dataset.k = k; el.setAttribute("role","radio");
+    const dot = document.createElement("i"); dot.style.background = b.bg;
+    const nm = document.createElement("span"); nm.textContent = b.name;
+    el.append(dot, nm);
+    onTap(el, () => { cfg.bg = k; saveCfg(); applyLook(); });
+    $("swatches").appendChild(el);
+  });
+  Object.entries(FONTS).forEach(([k, f]) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.className = "fontbtn"; el.dataset.k = k; el.setAttribute("role","radio");
+    const big = document.createElement("b"); big.textContent = "20:00"; big.style.fontFamily = f.css;
+    const nm = document.createElement("span"); nm.textContent = f.name;
+    el.append(big, nm);
+    onTap(el, () => { cfg.font = k; saveCfg(); applyLook(); });
+    $("fonts").appendChild(el);
+  });
+
+  document.querySelectorAll(".segbtn[data-w]").forEach(x => onTap(x, () => { cfg.weight = x.dataset.w; saveCfg(); applyLook(); }));
+
+  /* ---------- Einstellungen ---------- */
+  function renderSound(){
+    $("volBowl").value = cfg.vBowl; $("volGong").value = cfg.vGong; $("swell").value = cfg.swell;
+    $("outBowl").textContent = cfg.vBowl; $("outGong").textContent = cfg.vGong; $("outSwell").textContent = cfg.swell + " s";
+  }
+  const swellPreview = (b, t) => swellBowl(b, t, cfg.swell, VS());
+  [["volBowl","vBowl",(b,t)=>bowl(b,t,VB())],
+   ["volGong","vGong",swellPreview],
+   ["swell","swell",swellPreview]]
+    .forEach(([id,key,fn]) => {
+      const el = $(id);
+      el.addEventListener("input", () => { cfg[key] = +el.value; saveCfg(); renderSound(); });
+      el.addEventListener("change", () => { cfg[key] = +el.value; saveCfg(); renderSound(); preview(fn); });
+    });
+  function closeSettings(){
+    $("historyView").hidden = true; $("timerView").hidden = false;
+    if(ctx){ fadeOut(previewBus, .6); previewBus = null; }
+    $("openSettings").focus();
+  }
+
+  onTap($("playBtn"), play);
+  onTap($("resetBtn"), reset);
+  onTap($("partsBtn"), cycleParts);
+  onTap($("openSettings"), () => { $("timerView").hidden = true; $("historyView").hidden = false; renderSound(); openPanel(null); $("historyView").scrollTop = 0; $("closeHistory").focus(); });
+  onTap($("closeHistory"), closeSettings);
+
+  /* ---------- Sicherung ---------- */
+  function exportData(){
+    const payload = {app:"klangschale", format:1, exported:new Date().toISOString(), months, settings:cfg};
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+    const a = document.createElement("a"), d = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = "klangschale-sicherung-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    $("dataMsg").textContent = "Sicherung gespeichert. Du findest sie in deinen Downloads.";
+  }
+  function importData(file){
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const data = JSON.parse(r.result);
+        if(!data || data.app !== "klangschale" || typeof data.months !== "object") throw new Error("format");
+        // zusammenführen: pro Monat gilt der Stand mit mehr Minuten, nichts geht verloren
+        let n = 0;
+        for(const [ym, m] of Object.entries(data.months)){
+          if(!/^\d{4}-\d{2}$/.test(ym) || !m || typeof m.days !== "object") continue;
+          const sum = o => Object.values((o||{}).days||{}).reduce((a,b)=>a+(+b||0), 0);
+          if(sum(m) > sum(months[ym])){ months[ym] = JSON.parse(JSON.stringify(m)); n++; }
+        }
+        saveLocal(); renderMonth(); renderHistory();
+        $("dataMsg").textContent = n ? "Sicherung geladen: " + n + (n === 1 ? " Monat" : " Monate") + " übernommen." : "Sicherung geladen. Deine Daten waren schon auf dem neuesten Stand.";
+      }catch(e){
+        $("dataMsg").textContent = "Diese Datei ist keine Klangschalen-Sicherung. Wähle eine Datei, die mit „Sicherung speichern“ erstellt wurde.";
+      }
+    };
+    r.readAsText(file);
+  }
+  onTap($("exportBtn"), exportData);
+  onTap($("importBtn"), () => $("importFile").click());
+  $("importFile").addEventListener("change", e => { const f = e.target.files[0]; if(f) importData(f); e.target.value = ""; });
+  onTap($("openStats"), () => { viewYear = today.getFullYear(); selMonth = null; $("timerView").hidden = true; $("statsView").hidden = false; renderHistory(); $("statsView").scrollTop = 0; $("closeStats").focus(); });
+  onTap($("closeStats"), () => { $("statsView").hidden = true; $("timerView").hidden = false; $("openStats").focus(); });
+  // Aufklappbare Bereiche: immer nur einer offen
+  function openPanel(key){
+    document.querySelectorAll(".acc-head").forEach(h => {
+      const on = h.dataset.p === key;
+      h.setAttribute("aria-expanded", String(on));
+      h.parentElement.classList.toggle("open", on);
+      $("p-" + h.dataset.p).hidden = !on;
+    });
+  }
+  document.querySelectorAll(".acc-head").forEach(h => onTap(h, () => {
+    const isOpen = h.getAttribute("aria-expanded") === "true";
+    openPanel(isOpen ? null : h.dataset.p);
+    if(!isOpen){
+      const v = $("historyView"), hdr = v.querySelector("header");
+      const top = h.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - hdr.offsetHeight + 4;
+      if(top < v.scrollTop) v.scrollTop = Math.max(0, top);
+    }
+  }));
+  onTap($("yearLbl"), () => { selMonth = null; renderHistory(); });
+  onTap($("prevY"), () => shiftYear(-1));
+  onTap($("nextY"), () => shiftYear(1));
+
+  if("serviceWorker" in navigator && location.protocol === "https:"){
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+  applyLook(); applyBowl(); render(); renderMonth(); renderHistory(); renderSound(); setNote();
+})();
+</script>
+</body>
+</html>
