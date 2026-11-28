@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Klangschale</title>
-<meta name="description" content="Meditations- und Übungstimer mit Klangschale, Abschnitten und Monatsstatistik.">
+<meta name="description" content="Meditations- und Übungstimer mit Klangschale, Abschnitten und 10-Tage-Statistik.">
 <meta name="theme-color" content="#2A231F">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,8 +36,14 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 [hidden]{display:none !important}
 
 .screen{position:relative;height:100%;max-width:28rem;margin:0 auto;padding:.75rem 1.25rem;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;text-align:center}
-.gear{position:absolute;top:.4rem;right:.5rem;width:3rem;height:3rem;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--muted);z-index:2}
-.gear svg{width:1.7rem;height:1.7rem;pointer-events:none}
+.footrow{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;width:100%;transition:opacity .6s ease}
+.footrow .pill{grid-column:2}
+.footrow .gear{grid-column:3;justify-self:start}
+.gear{width:2.75rem;height:2.75rem;border:0;background:none;border-radius:50%;display:grid;place-items:center;color:var(--muted);opacity:.75;padding:0}
+.gear svg{width:1.45rem;height:1.45rem;pointer-events:none}
+/* während die Uhr läuft, tritt alles Nebensächliche zurück */
+.screen.running .footrow{opacity:.35}
+@media (prefers-reduced-motion: reduce){ .footrow{transition:none} }
 
 .time{font-weight:var(--tw,300);font-size:clamp(2.6rem,8.5vh,3.6rem);line-height:1;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .sub{color:var(--muted);margin-top:.35rem;min-height:1.45em;font-size:.92rem}
@@ -112,6 +118,15 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .col[aria-pressed="true"] .track{box-shadow:inset 0 0 0 2px var(--cream)}
 .col[aria-pressed="true"] .lbl{color:var(--ink);font-weight:600}
 .col.future{opacity:.35}
+.col.today .track{box-shadow:inset 0 0 0 2px var(--cream)}
+.col.today .lbl{color:var(--ink);font-weight:600}
+.bignum{font-weight:var(--tw,300);font-size:3rem;line-height:1.1;text-align:center;margin-top:.4rem;font-variant-numeric:tabular-nums}
+.center{text-align:center}
+#sumMeta{white-space:nowrap;font-size:clamp(.66rem,3.3vw,.9rem)}
+.days{display:grid;grid-template-columns:repeat(10,1fr);gap:.35rem;height:7.5rem;margin-top:1rem}
+.trendh{margin-top:1.8rem !important;text-align:center}
+.trend svg{width:100%;height:auto;display:block;overflow:visible;margin-top:.6rem}
+.trendlbl{display:flex;justify-content:space-between;color:var(--muted);font-size:.75rem;margin-top:.25rem}
 .swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem .5rem;margin:.4rem 0 .2rem}
 .swatch{display:flex;flex-direction:column;align-items:center;gap:.35rem;border:0;background:none;padding:0;color:var(--muted);font-size:.75rem}
 .swatch svg{display:block;width:3.4rem;height:3.4rem}
@@ -123,6 +138,18 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .segs{display:flex;gap:.5rem;margin:.6rem 0 0}
 .segbtn{flex:1;border:1.5px solid var(--line);background:transparent;border-radius:999px;padding:.55rem .5rem;font-size:.92rem;color:var(--muted)}
 .segbtn[aria-checked="true"]{background:var(--cream);border-color:var(--cream);color:var(--onCream)}
+.bal{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.7rem;margin-top:.4rem}
+.bal span{font-size:.8rem;color:var(--muted);line-height:1.2}
+.bal span:last-child{text-align:right}
+.bal input{width:100%;accent-color:var(--cream);height:2rem}
+.snds{display:flex;flex-direction:column;gap:.45rem;margin:.5rem 0 .7rem}
+.snd{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:.6rem .8rem;color:var(--ink)}
+.snd > *{pointer-events:none}
+.snd b{display:block;font-weight:600}
+.snd small{display:block;color:var(--muted);font-size:.84rem;line-height:1.3}
+.snd svg{flex:none;width:1.4rem;height:1.4rem;color:var(--muted)}
+.snd[aria-checked="true"]{border-color:var(--cream)}
+.snd[aria-checked="true"] svg{color:var(--cream)}
 .fontbtn{border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:.5rem .4rem;text-align:center}
 .fontbtn[aria-checked="true"]{border-color:var(--cream)}
 .fontbtn b{display:block;font-weight:var(--tw,300);font-size:1.6rem;line-height:1.2}
@@ -132,10 +159,6 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 </head>
 <body>
   <main class="screen" id="timerView">
-    <button class="gear" id="openSettings" type="button" aria-label="Einstellungen">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    </button>
-
     <div>
       <div class="time" id="time">20:00</div>
       <div class="sub" id="sub"></div>
@@ -178,10 +201,15 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       </button>
     </div>
 
-    <button class="pill" id="openStats" type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V13M10 20V6M15 20V10M20 20V4"/></svg>
-      <span id="monthPill">0 min</span>
-    </button>
+    <div class="footrow">
+      <button class="pill" id="openStats" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V13M10 20V6M15 20V10M20 20V4"/></svg>
+        <span id="monthPill">0 min</span>
+      </button>
+      <button class="gear" id="openSettings" type="button" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
   </main>
 
   <section class="screen history" id="statsView" hidden aria-label="Statistik">
@@ -190,17 +218,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       <h1>Statistik</h1>
     </header>
     <section>
-      <div class="yearnav">
-        <button type="button" class="ybtn" id="prevY" aria-label="Vorheriges Jahr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-        <button type="button" class="yearbtn" id="yearLbl" aria-label="Jahressumme zeigen"></button>
-        <button type="button" class="ybtn" id="nextY" aria-label="Nächstes Jahr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6l6 6-6 6"/></svg></button>
-      </div>
-      <div class="yearsum" id="yearSum">0 min</div>
-      <p class="hint" id="yearMeta"></p>
-      <div class="scale" id="scale"></div>
-      <div class="chart" id="chart" role="group" aria-label="Minuten pro Monat"></div>
-      <p class="sum" id="sum"></p>
-      <p class="note" id="note"></p>
+      <div class="bignum" id="sumNow">0 min</div>
+      <p class="hint center" id="sumMeta">in den letzten 10 Tagen</p>
+      <div class="days" id="days" role="img"></div>
+      <h2 class="trendh">Gleitender Mittelwert über 10 Tage</h2>
+      <div class="trend"><svg id="trend" viewBox="0 0 300 130" role="img" aria-label="Minuten pro Tag, gemittelt über 10 Tage, für die letzten 100 Tage"></svg></div>
+      <div class="trendlbl"><span id="tStart"></span><span>heute</span></div>
     </section>
   </section>
 
@@ -214,14 +237,23 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       <div class="acc-body" id="p-klang" role="region" aria-labelledby="h-klang" hidden>
     <section>
       <h2>Gestrichene Schale</h2>
-      <p class="hint">Schwillt zwischen den Abschnitten an und wieder ab, und schwillt vor der letzten Klangschale an. Loslassen spielt sie zur Probe.</p>
-      <div class="vol"><label for="volGong">Lautstärke</label><input type="range" id="volGong" min="0" max="100" step="1"><output id="outGong"></output></div>
+      <p class="hint">Schwillt zwischen den Abschnitten an und wieder ab, und schwillt vor der letzten Klangschale an. Antippen spielt den Klang zur Probe.</p>
+      <div class="snds" id="rubSnds" role="radiogroup" aria-label="Klang der gestrichenen Schale"></div>
       <div class="vol"><label for="swell">Dauer</label><input type="range" id="swell" min="4" max="30" step="1"><output id="outSwell"></output></div>
     </section>
     <section>
       <h2>Klangschale</h2>
-      <p class="hint">Am Anfang und am Ende.</p>
-      <div class="vol"><label for="volBowl">Lautstärke</label><input type="range" id="volBowl" min="0" max="100" step="1"><output id="outBowl"></output></div>
+      <p class="hint">Am Anfang einmal, am Ende zweimal. Antippen spielt den Klang zur Probe.</p>
+      <div class="snds" id="bowlSnds" role="radiogroup" aria-label="Klang der Klangschale"></div>
+    </section>
+    <section>
+      <h2>Verhältnis</h2>
+      <p class="hint">Wie laut die beiden Klänge im Vergleich zueinander sind. Die Gesamtlautstärke stellst du am Handy ein. Loslassen spielt beide zur Probe.</p>
+      <div class="bal">
+        <span>Klangschale<br>lauter</span>
+        <input type="range" id="balance" min="0" max="100" step="1" aria-label="Verhältnis zwischen Klangschale und gestrichener Schale">
+        <span>Gestrichene<br>Schale lauter</span>
+      </div>
     </section>
       </div>
     </div>
@@ -252,21 +284,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       </div>
       </div>
     </div>
-    <div class="acc">
-      <button type="button" class="acc-head" id="h-daten" data-p="daten" aria-expanded="false" aria-controls="p-daten"><span>Daten</span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="acc-body" id="p-daten" role="region" aria-labelledby="h-daten" hidden>
-        <section>
-          <p class="hint">Deine Statistik liegt nur auf diesem Gerät. Wenn du den Browser-Speicher löschst oder das Handy wechselst, ist sie weg. Lege deshalb ab und zu eine Sicherung an.</p>
-          <div class="segs">
-            <button type="button" class="segbtn" id="exportBtn">Sicherung speichern</button>
-            <button type="button" class="segbtn" id="importBtn">Sicherung laden</button>
-          </div>
-          <input type="file" id="importFile" accept="application/json,.json" hidden>
-          <p class="hint" id="dataMsg" role="status" style="margin-top:.6rem"></p>
-        </section>
-      </div>
-    </div>
-    <p class="note" style="text-align:center;margin-top:1rem">Version 1.0</p>
+    <p class="note" style="text-align:center;margin-top:1rem">Version 1.2</p>
   </section>
 
 <script>
@@ -279,7 +297,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   const SVGNS = "http://www.w3.org/2000/svg";
 
   /* ---------- Einstellungen ---------- */
-  let cfg = {min:20, parts:1, vBowl:67, vGong:40, swell:12, bg:"espresso", font:"figtree", weight:"normal"};
+  let cfg = {min:20, parts:1, balance:50, swell:12, bg:"espresso", font:"figtree", weight:"normal"};
   try{
     const s = JSON.parse(localStorage.getItem("gong-cfg")||"null");
     if(s){
@@ -290,9 +308,16 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       if(typeof s.font === "string") cfg.font = s.font;
       if(typeof s.look === "string") cfg.look = s.look;
       if(typeof s.style === "string") cfg.style = s.style;
+      if(typeof s.bowlSnd === "string") cfg.bowlSnd = s.bowlSnd;
+      if(typeof s.rubSnd === "string") cfg.rubSnd = s.rubSnd;
       if(typeof s.lastMin === "number") cfg.lastMin = clamp(s.lastMin, 1, 60);
       if(s.weight === "fett" || s.weight === "normal") cfg.weight = s.weight;
-      ["vBowl","vGong"].forEach(k => { if(typeof s[k] === "number") cfg[k] = clamp(s[k], 0, 100); });
+      if(typeof s.balance === "number") cfg.balance = clamp(s.balance, 0, 100);
+      else if(typeof s.vBowl === "number" && typeof s.vGong === "number" && s.vBowl > 0){
+        // bisherige zwei Lautstärken in ein Verhältnis umrechnen (50 = früherer Standard 67 zu 40)
+        const ratio = (s.vGong/40) / (s.vBowl/67);
+        cfg.balance = clamp(Math.round(ratio >= 1 ? 100 - 50/ratio : 50*ratio), 0, 100);
+      }
     }
   }catch(e){}
   const saveCfg = () => { try{ localStorage.setItem("gong-cfg", JSON.stringify(cfg)); }catch(e){} };
@@ -302,6 +327,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   try{ months = JSON.parse(localStorage.getItem("gong-stats")||"{}") || {}; }catch(e){ months = {}; }
   const saveLocal = () => { try{ localStorage.setItem("gong-stats", JSON.stringify(months)); }catch(e){} };
   function pushMonth(){}   // eigenständige App: nur lokale Speicherung
+
   // Zeit gutschreiben; eine Einheit zählt nur beim ersten Gutschreiben als neue Einheit
   function record(sec, when, isNew){
     sec = Math.round(sec);
@@ -315,7 +341,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     if(isNew !== false) m.count = (m.count||0) + 1;
     saveLocal(); pushMonth(ym); renderMonth(); renderHistory();
   }
-  function setNote(){ $("note").textContent = "Wird auf diesem Gerät gespeichert. Unter Einstellungen › Daten kannst du eine Sicherung anlegen."; }
+  function setNote(){}   // Hinweis zum Speicherort wird nicht mehr angezeigt
   const data = () => months;
   const monthSum = ym => Object.values((data()[ym]||{}).days||{}).reduce((a,b)=>a+b, 0);
 
@@ -364,24 +390,58 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     return noiseBuf;
   }
   // angeschlagene Klangschale (Anfang und Ende)
+  // Varianten der angeschlagenen Klangschale (Anfang und Ende)
+  const BOWL_SOUNDS = {
+    klassisch:{name:"Klassisch", desc:"Hell und rund, mit leichtem Schweben.", f:528, attack:.015, beat:1.6,
+               parts:[[1,.32,7],[2.71,.12,5],[5.15,.05,3],[8.2,.02,1.6]]},
+    klar:     {name:"Klar", desc:"Derselbe Ton, ganz ohne Schweben.", f:528, attack:.015, beat:0,
+               parts:[[1,.36,7],[2.71,.12,5],[5.15,.05,3],[8.2,.02,1.6]]},
+    warm:     {name:"Warm", desc:"Größere Schale, tiefer und lang ausklingend.", f:330, attack:.03, beat:.25,
+               parts:[[1,.38,10],[2.68,.12,6.5],[5.02,.04,3.5]]},
+    hell:     {name:"Hell", desc:"Kleine Schale, klar und glockig.", f:784, attack:.008, beat:0,
+               parts:[[1,.28,5],[2.74,.08,3.2],[5.3,.03,1.8]]},
+    filz:     {name:"Filzklöppel", desc:"Sehr sanfter Anschlag, kaum Obertöne.", f:432, attack:.07, beat:.3,
+               parts:[[1,.36,8],[2.7,.06,4]]},
+    tief:     {name:"Tief", desc:"Große Schale, voll und ruhig ausklingend.", f:220, attack:.025, beat:.2,
+               parts:[[1,.4,12],[2.68,.14,7],[5.0,.045,4]]},
+    sehrtief: {name:"Sehr tief", desc:"Noch größere Schale, dunkel und lang.", f:165, attack:.035, beat:.15,
+               parts:[[1,.42,14],[2.66,.16,8],[4.95,.055,4.5],[7.6,.016,2.5]]},
+    riesig:   {name:"Sehr große Schale", desc:"Tiefster Ton, klingt sehr lange nach.", f:131, attack:.045, beat:.12,
+               parts:[[1,.42,16],[2.65,.18,9],[4.9,.065,5],[7.5,.02,3]]}
+  };
   function bowl(d, t, v){
-    const f = 528;
-    [[1,.32,7],[2.71,.12,5],[5.15,.05,3],[8.2,.02,1.6]].forEach(([r,a,dc]) => tone(d, t, f*r, a*v, dc, .015, 1.6));
+    const b = BOWL_SOUNDS[cfg.bowlSnd] || BOWL_SOUNDS.klassisch;
+    b.parts.forEach(([r,a,dc]) => tone(d, t, b.f*r, a*v, dc, b.attack, b.beat));
   }
+  // Varianten der gestrichenen Schale (Zwischenklang und Ankündigung)
+  const RUB_SOUNDS = {
+    klassisch:{name:"Klassisch", desc:"Pulsierend, mit deutlichem Schweben.", parts:[[264,.22],[265.2,.16],[716,.07],[1360,.02]], lfo:[2.4,.35], noise:[264,12,.25]},
+    ruhig:    {name:"Ruhig", desc:"Gleichmäßiger Ton ohne Pulsieren.", parts:[[264,.3],[716,.06],[1360,.015]], lfo:null, noise:[264,14,.16]},
+    sanft:    {name:"Sanft schwebend", desc:"Leichtes, langsames Schweben.", parts:[[264,.26],[264.5,.1],[716,.06],[1360,.015]], lfo:[1.1,.12], noise:[264,13,.18]},
+    hell:     {name:"Hell", desc:"Höher und singend, kaum Bewegung.", parts:[[528,.24],[1426,.05]], lfo:[.8,.06], noise:[528,16,.1]},
+    tief:     {name:"Tief", desc:"Dunkler, voller Grundton.", parts:[[176,.32],[352,.08],[477,.08],[900,.02]], lfo:null, noise:[176,10,.18]},
+    kristall: {name:"Kristall", desc:"Reiner Ton wie eine Kristallschale.", parts:[[432,.3],[864,.035]], lfo:null, noise:null}
+  };
   // gestrichene Schale; Hüllkurve wird von außen gesetzt
   function rubbedVoice(d, t0, end, setEnvelope){
     const out = ctx.createGain(); setEnvelope(out.gain); out.connect(d);
-    const amp = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-    amp.gain.value = .65; lfo.frequency.value = 2.4; lg.gain.value = .35;
-    lfo.connect(lg); lg.connect(amp.gain); amp.connect(out);
-    [[264,.22],[265.2,.16],[716,.07],[1360,.02]].forEach(([f,a]) => {
+    const r = RUB_SOUNDS[cfg.rubSnd] || RUB_SOUNDS.klassisch;
+    const amp = ctx.createGain(); amp.connect(out);
+    if(r.lfo){
+      const lfo = ctx.createOscillator(), lg = ctx.createGain();
+      amp.gain.value = 1 - r.lfo[1] - .0; lfo.frequency.value = r.lfo[0]; lg.gain.value = r.lfo[1];
+      if(r === RUB_SOUNDS.klassisch) amp.gain.value = .65;
+      lfo.connect(lg); lg.connect(amp.gain); lfo.start(t0); lfo.stop(end + .1);
+    } else amp.gain.value = .72;
+    r.parts.forEach(([f,a]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = f; g.gain.value = a; o.connect(g); g.connect(amp); o.start(t0); o.stop(end + .1);
     });
-    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
-    n.buffer = noise(); n.loop = true; bp.type = "bandpass"; bp.frequency.value = 264; bp.Q.value = 12; ng.gain.value = .25;
-    n.connect(bp); bp.connect(ng); ng.connect(amp); n.start(t0); n.stop(end + .1);
-    lfo.start(t0); lfo.stop(end + .1);
+    if(r.noise){
+      const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+      n.buffer = noise(); n.loop = true; bp.type = "bandpass"; bp.frequency.value = r.noise[0]; bp.Q.value = r.noise[1]; ng.gain.value = r.noise[2];
+      n.connect(bp); bp.connect(ng); ng.connect(amp); n.start(t0); n.stop(end + .1);
+    }
   }
   // Zwischenklang: an- und wieder abschwellend, Höhepunkt in der Mitte
   function swellBowl(d, t0, dur, v){
@@ -401,7 +461,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       g.linearRampToValueAtTime(0.0001, tPeak + 2.5);
     });
   }
-  const VB = () => cfg.vBowl/100*1.5, VS = () => cfg.vGong/100*1.5;
+  // Verhältnis: in der Mitte beide voll, zur einen Seite wird der jeweils andere Klang leiser
+  const VB = () => 1.0 * Math.min(1, (100 - cfg.balance)/50), VS = () => .6 * Math.min(1, cfg.balance/50);
 
   function preview(fn){
     audio(); fadeOut(previewBus, .2);
@@ -650,55 +711,84 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
     $("partsBtn").disabled = active;
     $("partsBtn").setAttribute("aria-label", cfg.parts + (cfg.parts === 1 ? " Abschnitt" : " Abschnitte") + ", tippen zum Ändern");
     clock.classList.toggle("locked", active);
+    $("timerView").classList.toggle("running", s === "running");
     renderClock();
   }
 
   const today = new Date();
   const ymKey = (y,m) => y + "-" + String(m+1).padStart(2,"0");
-  function renderMonth(){
-    const sec = monthSum(ymKey(today.getFullYear(), today.getMonth())) + liveFor(ymKey(today.getFullYear(), today.getMonth()));
-    $("monthPill").textContent = fmtDur(sec) + " im " + MONTHS[today.getMonth()];
-    $("openStats").setAttribute("aria-label", "Statistik öffnen, " + fmtDur(sec) + " im " + MONTHS[today.getMonth()]);
+  /* ---------- Statistik: gleitende 10-Tage-Summe ---------- */
+  const WINDOW = 10, HISTORY = 100, KEEP = HISTORY + WINDOW;
+  const midnight = off => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate() - off); };
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  function daySec(dt){
+    const m = data()[ymKey(dt.getFullYear(), dt.getMonth())];
+    let v = m && m.days ? (+m.days[String(dt.getDate())] || 0) : 0;
+    if(run.startedOn && sameDay(run.startedOn, dt)) v += live();
+    return v;
   }
-  let viewYear = today.getFullYear(), selMonth = null;   // null = ganzes Jahr
-  const LETTERS = ["J","F","M","A","M","J","J","A","S","O","N","D"];
-  function renderHistory(){
-    const cy = today.getFullYear(), cm = today.getMonth(), y = viewYear;
-    $("yearLbl").textContent = String(y);
-    $("yearLbl").setAttribute("aria-pressed", String(selMonth === null));
-    const vals = []; let tot = 0;
-    for(let m=0;m<12;m++){ const k = ymKey(y,m), v = monthSum(k) + liveFor(k); vals.push(v); tot += v; }
-    if(selMonth === null){
-      $("yearSum").textContent = fmtDur(tot);
-      $("yearMeta").textContent = "Im Jahr " + y;
-    } else {
-      $("yearSum").textContent = fmtDur(vals[selMonth]);
-      $("yearMeta").textContent = "Im " + MONTHS[selMonth] + " " + y;
+  // Tageswerte der letzten n Tage, ältester zuerst
+  const dailyBack = n => { const a = []; for(let i=n-1;i>=0;i--) a.push(daySec(midnight(i))); return a; };
+  const fmtMin = sec => Math.round(sec/60) + " min";
+  // nur die letzten 110 Tage aufbewahren, älteres löschen
+  function pruneOld(){
+    const cutoff = midnight(KEEP - 1);
+    for(const [ym, m] of Object.entries(months)){
+      if(!m || !m.days) continue;
+      const [y, mo] = ym.split("-").map(Number);
+      const old = Object.keys(m.days).filter(d => new Date(y, mo-1, +d) < cutoff);
+      if(!old.length) continue;
+      const c = months[ym] = JSON.parse(JSON.stringify(m));
+      old.forEach(d => delete c.days[d]);
+      pushMonth(ym);
     }
-    // gleiche Skala für alle Jahre, damit Jahre vergleichbar sind
-    const max = Math.max(1, ...Object.keys(data()).map(monthSum));
-    $("scale").textContent = max > 1 ? "Volle Balkenhöhe: " + fmtDur(max) : "";
-    const chart = $("chart"); chart.textContent = "";
-    vals.forEach((v, m) => {
-      const future = y > cy || (y === cy && m > cm);
-      const c = document.createElement("button");
-      c.type = "button"; c.className = "col" + (future ? " future" : "");
-      c.setAttribute("aria-pressed", String(m === selMonth));
-      c.setAttribute("aria-label", MONTHS[m] + " " + y + ": " + (v ? fmtDur(v) : "keine Zeit"));
-      const tr = document.createElement("span"); tr.className = "track";
-      const f = document.createElement("span"); f.className = "fill"; f.style.height = (v ? Math.max(3, v/max*100) : 0) + "%";
-      tr.appendChild(f);
-      const l = document.createElement("span"); l.className = "lbl"; l.textContent = LETTERS[m];
-      c.append(tr, l);
-      onTap(c, () => { selMonth = m; renderHistory(); });
-      chart.appendChild(c);
-    });
-    let all = 0;
-    for(const k of Object.keys(data())) all += monthSum(k);
-    all += live();
-    $("sum").textContent = "Insgesamt seit Beginn: " + fmtDur(all);
+    saveLocal();
   }
-  function shiftYear(d){ viewYear += d; selMonth = null; renderHistory(); }
+  function renderMonth(){
+    // Pille: Minuten von heute; die 10-Tage-Summe steht auf der Statistikseite
+    const sec = daySec(midnight(0));
+    $("monthPill").textContent = fmtMin(sec) + " heute";
+    $("openStats").setAttribute("aria-label", "Statistik öffnen, heute " + fmtMin(sec));
+  }
+  function renderHistory(){
+    const days = dailyBack(HISTORY + WINDOW - 1), last10 = days.slice(-WINDOW), sum = last10.reduce((a,b)=>a+b, 0);
+    $("sumNow").textContent = fmtMin(sum);
+    $("sumMeta").textContent = "in den letzten 10 Tagen · im Schnitt " + Math.round(sum/60/WINDOW) + " min pro Tag";
+    // 10 Tagesbalken, heute rechts
+    const max10 = Math.max(1, ...last10), box = $("days"); box.textContent = "";
+    last10.forEach((v, i) => {
+      const dt = midnight(WINDOW - 1 - i);
+      const c = document.createElement("div"); c.className = "col" + (i === WINDOW - 1 ? " today" : "");
+      const tr = document.createElement("span"); tr.className = "track";
+      const f = document.createElement("span"); f.className = "fill"; f.style.height = (v ? Math.max(3, v/max10*100) : 0) + "%";
+      tr.appendChild(f);
+      const l = document.createElement("span"); l.className = "lbl"; l.textContent = dt.getDate() + ".";
+      c.append(tr, l); box.appendChild(c);
+    });
+    box.setAttribute("aria-label", "Minuten pro Tag: " + last10.map(v => Math.round(v/60)).join(", "));
+    // Verlauf: für jeden der letzten 100 Tage der Mittelwert der 10 Tage bis dahin (Minuten pro Tag)
+    const roll = [];
+    for(let k=0;k<HISTORY;k++){ let t = 0; for(let j=0;j<WINDOW;j++) t += days[k + j]; roll.push(t / WINDOW); }
+    drawTrend(roll);
+    const st = midnight(HISTORY - 1);
+    $("tStart").textContent = st.getDate() + ". " + SHORT[st.getMonth()];
+  }
+  function drawTrend(roll){
+    const W = 300, H = 130, top = 14, bot = 120;
+    const max = Math.max(60, ...roll);                       // Skala mindestens 1 min pro Tag
+    const x = k => (k/(HISTORY-1))*W, y = v => bot - (v/max)*(bot - top);
+    let line = "";
+    roll.forEach((v, k) => { line += (k ? "L" : "M") + x(k).toFixed(1) + " " + y(v).toFixed(1); });
+    const area = line + `L${W} ${bot}L0 ${bot}Z`;
+    const sel = HISTORY - 1;   // Punkt bei heute
+    $("trend").innerHTML =
+      `<line x1="0" y1="${top}" x2="${W}" y2="${top}" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 4"/>` +
+      `<text x="0" y="${top-4}" font-size="9" fill="var(--muted)" font-family="inherit">${Math.round(max/60)} min pro Tag</text>` +
+      `<line x1="0" y1="${bot}" x2="${W}" y2="${bot}" stroke="var(--line)" stroke-width="1"/>` +
+      `<path d="${area}" fill="var(--seg)" opacity=".22"/>` +
+      `<path d="${line}" fill="none" stroke="var(--seg)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>` +
+      `<circle cx="${x(sel).toFixed(1)}" cy="${y(roll[sel]).toFixed(1)}" r="4.5" fill="var(--seg)" stroke="var(--surface)" stroke-width="2"/>`;
+  }
 
 
 
@@ -879,12 +969,29 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 
   /* ---------- Einstellungen ---------- */
   function renderSound(){
-    $("volBowl").value = cfg.vBowl; $("volGong").value = cfg.vGong; $("swell").value = cfg.swell;
-    $("outBowl").textContent = cfg.vBowl; $("outGong").textContent = cfg.vGong; $("outSwell").textContent = cfg.swell + " s";
+    $("balance").value = cfg.balance; $("swell").value = cfg.swell;
+    $("outSwell").textContent = cfg.swell + " s";
   }
   const swellPreview = (b, t) => swellBowl(b, t, cfg.swell, VS());
-  [["volBowl","vBowl",(b,t)=>bowl(b,t,VB())],
-   ["volGong","vGong",swellPreview],
+  const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+  function soundList(boxId, list, key, playFn){
+    Object.entries(list).forEach(([k, snd]) => {
+      const el = document.createElement("button");
+      el.type = "button"; el.className = "snd"; el.dataset.k = k; el.setAttribute("role","radio");
+      el.innerHTML = PLAY_ICON + "<span><b></b><small></small></span>";
+      el.querySelector("b").textContent = snd.name; el.querySelector("small").textContent = snd.desc;
+      onTap(el, () => { cfg[key] = k; saveCfg(); renderSoundChoice(); preview(playFn); });
+      $(boxId).appendChild(el);
+    });
+  }
+  function renderSoundChoice(){
+    document.querySelectorAll("#bowlSnds .snd").forEach(x => x.setAttribute("aria-checked", String(x.dataset.k === (BOWL_SOUNDS[cfg.bowlSnd] ? cfg.bowlSnd : "klassisch"))));
+    document.querySelectorAll("#rubSnds .snd").forEach(x => x.setAttribute("aria-checked", String(x.dataset.k === (RUB_SOUNDS[cfg.rubSnd] ? cfg.rubSnd : "klassisch"))));
+  }
+  soundList("bowlSnds", BOWL_SOUNDS, "bowlSnd", (b, t) => bowl(b, t, VB()));
+  soundList("rubSnds", RUB_SOUNDS, "rubSnd", (b, t) => swellBowl(b, t, Math.min(cfg.swell, 9), VS()));
+  renderSoundChoice();
+  [["balance","balance",(b,t)=>{ bowl(b,t,VB()); swellBowl(b, t + 2.5, 7, VS()); }],
    ["swell","swell",swellPreview]]
     .forEach(([id,key,fn]) => {
       const el = $(id);
@@ -902,43 +1009,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   onTap($("partsBtn"), cycleParts);
   onTap($("openSettings"), () => { $("timerView").hidden = true; $("historyView").hidden = false; renderSound(); openPanel(null); $("historyView").scrollTop = 0; $("closeHistory").focus(); });
   onTap($("closeHistory"), closeSettings);
-
-  /* ---------- Sicherung ---------- */
-  function exportData(){
-    const payload = {app:"klangschale", format:1, exported:new Date().toISOString(), months, settings:cfg};
-    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
-    const a = document.createElement("a"), d = new Date();
-    a.href = URL.createObjectURL(blob);
-    a.download = "klangschale-sicherung-" + d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0") + ".json";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    $("dataMsg").textContent = "Sicherung gespeichert. Du findest sie in deinen Downloads.";
-  }
-  function importData(file){
-    const r = new FileReader();
-    r.onload = () => {
-      try{
-        const data = JSON.parse(r.result);
-        if(!data || data.app !== "klangschale" || typeof data.months !== "object") throw new Error("format");
-        // zusammenführen: pro Monat gilt der Stand mit mehr Minuten, nichts geht verloren
-        let n = 0;
-        for(const [ym, m] of Object.entries(data.months)){
-          if(!/^\d{4}-\d{2}$/.test(ym) || !m || typeof m.days !== "object") continue;
-          const sum = o => Object.values((o||{}).days||{}).reduce((a,b)=>a+(+b||0), 0);
-          if(sum(m) > sum(months[ym])){ months[ym] = JSON.parse(JSON.stringify(m)); n++; }
-        }
-        saveLocal(); renderMonth(); renderHistory();
-        $("dataMsg").textContent = n ? "Sicherung geladen: " + n + (n === 1 ? " Monat" : " Monate") + " übernommen." : "Sicherung geladen. Deine Daten waren schon auf dem neuesten Stand.";
-      }catch(e){
-        $("dataMsg").textContent = "Diese Datei ist keine Klangschalen-Sicherung. Wähle eine Datei, die mit „Sicherung speichern“ erstellt wurde.";
-      }
-    };
-    r.readAsText(file);
-  }
-  onTap($("exportBtn"), exportData);
-  onTap($("importBtn"), () => $("importFile").click());
-  $("importFile").addEventListener("change", e => { const f = e.target.files[0]; if(f) importData(f); e.target.value = ""; });
-  onTap($("openStats"), () => { viewYear = today.getFullYear(); selMonth = null; $("timerView").hidden = true; $("statsView").hidden = false; renderHistory(); $("statsView").scrollTop = 0; $("closeStats").focus(); });
+  onTap($("openStats"), () => { $("timerView").hidden = true; $("statsView").hidden = false; renderHistory(); $("statsView").scrollTop = 0; $("closeStats").focus(); });
   onTap($("closeStats"), () => { $("statsView").hidden = true; $("timerView").hidden = false; $("openStats").focus(); });
   // Aufklappbare Bereiche: immer nur einer offen
   function openPanel(key){
@@ -958,13 +1029,13 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
       if(top < v.scrollTop) v.scrollTop = Math.max(0, top);
     }
   }));
-  onTap($("yearLbl"), () => { selMonth = null; renderHistory(); });
-  onTap($("prevY"), () => shiftYear(-1));
-  onTap($("nextY"), () => shiftYear(1));
 
-  if("serviceWorker" in navigator && location.protocol === "https:"){
+  if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
+  // Browser bitten, die Daten nicht von selbst aufzuräumen
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  pruneOld();
   applyLook(); applyBowl(); render(); renderMonth(); renderHistory(); renderSound(); setNote();
 })();
 </script>

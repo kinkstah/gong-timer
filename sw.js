@@ -1,6 +1,6 @@
 // Offline-Fähigkeit: App-Dateien werden beim ersten Laden zwischengespeichert.
 // Bei jeder neuen Version die Zahl erhöhen, damit Handys die neue Fassung laden.
-const CACHE = "klangschale-v1";
+const CACHE = "klangschale-v3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-512.png", "./icons/apple-touch-icon.png"];
 

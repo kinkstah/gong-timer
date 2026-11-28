@@ -1,7 +1,7 @@
 {
   "name": "Klangschale",
   "short_name": "Klangschale",
-  "description": "Meditations- und Übungstimer mit Klangschale, Abschnitten und Monatsstatistik.",
+  "description": "Meditations- und Übungstimer mit Klangschale, Abschnitten und 10-Tage-Statistik.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
